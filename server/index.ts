@@ -64,7 +64,7 @@ app.post('/api/agent/answer', async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: 'Invalid answer payload.' });
   if (!process.env.FAL_KEY) return res.status(503).json({ error: 'FAL_KEY is not configured.' });
   try {
-    const body = { input_request_id: parsed.data.inputRequestId, answer: { kind: 'answers' as const, answers: parsed.data.answers.map(a => ({ question_id: a.question_id, ...(a.selected_option_ids?.length ? { selected_option_ids: a.selected_option_ids } : {}), ...(a.text?.trim() ? { text: a.text.trim() } : {}) })) } };
+    const body = { input_request_id: parsed.data.inputRequestId, answer: { kind: 'answers' as const, answers: parsed.data.answers.map(a => ({ question_id: a.question_id, selected_option_ids: a.selected_option_ids || [], ...(a.text?.trim() ? { text: a.text.trim() } : {}) })) } };
     await agent.responses.answer(parsed.data.responseId, body, { idempotencyKey: `answer-${parsed.data.inputRequestId}` });
     res.json({ ok: true, responseId: parsed.data.responseId });
   } catch (error) { res.status(502).json({ error: error instanceof Error ? error.message : 'Could not submit answer.' }); }

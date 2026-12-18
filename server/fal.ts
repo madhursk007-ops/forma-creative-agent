@@ -5,4 +5,5 @@ if (!process.env.FAL_KEY) {
   console.warn('FAL_KEY is not configured. Agent requests will return a setup error.');
 }
 
-export const agent = createFalClient({ credentials: process.env.FAL_KEY }).agent;
+// The SDK reads FAL_KEY from the server environment. Never expose it to the browser.
+export const agent = createFalClient().agent;

@@ -1,5 +1,8 @@
 import 'dotenv/config';
 import express from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { existsSync } from 'node:fs';
 import helmet from 'helmet';
 import cors from 'cors';
 import { z } from 'zod';
@@ -10,6 +13,9 @@ const port = Number(process.env.PORT || 8787);
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
 app.use(express.json({ limit: '2mb' }));
+
+const appDir = path.dirname(fileURLToPath(import.meta.url));
+const clientDist = path.resolve(appDir, '../dist');
 
 const taskSchema = z.object({ input: z.string().trim().min(2).max(4000), conversationId: z.string().optional() });
 const answerSchema = z.object({ responseId: z.string().min(1), inputRequestId: z.string().min(1), answers: z.array(z.object({ question_id: z.string().min(1), selected_option_ids: z.array(z.string()).optional(), text: z.string().max(2000).optional() }).refine(a => Boolean(a.selected_option_ids?.length || a.text?.trim()), 'Each question needs a selected option or text answer.')).min(1).max(20) });
@@ -80,4 +86,9 @@ app.get('/api/artifacts/:id', async (req, res) => {
   catch (error) { res.status(502).json({ error: error instanceof Error ? error.message : 'Artifact unavailable.' }); }
 });
 
-app.listen(port, () => console.log(`Forma API listening on http://localhost:${port}`));
+if (existsSync(clientDist)) {
+  app.use(express.static(clientDist, { index: false, maxAge: '1h' }));
+  app.get('*', (_req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+}
+
+app.listen(port, '0.0.0.0', () => console.log(`Forma server listening on port ${port}`));

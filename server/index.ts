@@ -12,7 +12,7 @@ app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
 app.use(express.json({ limit: '2mb' }));
 
 const taskSchema = z.object({ input: z.string().trim().min(2).max(4000), conversationId: z.string().optional() });
-const answerSchema = z.object({ responseId: z.string(), inputRequestId: z.string(), answers: z.array(z.object({ question_id: z.string(), selected_option_ids: z.array(z.string()).optional(), text: z.string().max(2000).optional() })).min(1).max(20) });
+const answerSchema = z.object({ responseId: z.string().min(1), inputRequestId: z.string().min(1), answers: z.array(z.object({ question_id: z.string().min(1), selected_option_ids: z.array(z.string()).optional(), text: z.string().max(2000).optional() }).refine(a => Boolean(a.selected_option_ids?.length || a.text?.trim()), 'Each question needs a selected option or text answer.')).min(1).max(20) });
 const approvalSchema = z.object({ responseId: z.string(), inputRequestId: z.string(), decision: z.enum(['approve', 'reject']) });
 
 app.get('/api/health', (_req, res) => res.json({ ok: true, configured: Boolean(process.env.FAL_KEY) }));
